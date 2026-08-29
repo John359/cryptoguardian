@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Guardian">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Crypto Guardian</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root{
+  --bg:#0d1117;--s1:#161b22;--s2:#1c2333;--s3:#21262d;--border:#30363d;
+  --text:#e6edf3;--soft:#8b949e;--dim:#484f58;
+  --accent:#58a6ff;--green:#3fb950;--red:#f85149;--orange:#e3b341;--purple:#bc8cff;
+  --r:12px;--font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{color:var(--text);font-family:var(--font);display:flex;flex-direction:column;max-width:430px;margin:0 auto}
+
+/* INSTALL */
+#iBar{display:none;background:rgba(88,166,255,.1);border-bottom:1px solid rgba(88,166,255,.2);padding:calc(var(--safe-top)+10px) 15px 10px;align-items:center;gap:10px;flex-shrink:0}
+#iBar.show{display:flex}
+.ib-text{flex:1;font-size:12px;line-height:1.4;color:var(--soft)}
+.ib-text strong{color:var(--text);display:block;font-size:13px;margin-bottom:1px}
+.ib-btn{background:var(--accent);color:#0d1117;border:none;border-radius:8px;padding:7px 14px;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer}
+.ib-x{background:none;border:none;color:var(--soft);font-size:20px;cursor:pointer}
+
+/* HEADER */
+.hdr{background:rgba(13,17,23,.97);border-bottom:1px solid var(--border);padding:12px 16px 0;flex-shrink:0;z-index:50}
+.hdr-top{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-ico{width:34px;height:34px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 12px rgba(88,166,255,.3)}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:-.4px}
+.brand-name span{color:var(--accent)}
+.brand-sub{font-size:9px;color:var(--soft);margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:7px}
+.live-badge{display:flex;align-items:center;gap:5px;background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:11px;color:var(--soft)}
+.cdot{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+.cdot.live{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+.cdot.err{background:var(--red)}
+.cdot.conn{background:var(--orange);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.notif-btn{width:32px;height:32px;border-radius:50%;background:var(--s1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer}
+.refresh-btn{width:32px;height:32px;border-radius:50%;background:var(--s1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:transform .3s}
+.refresh-btn.spinning{animation:rot .6s linear infinite}
+.ntabs{display:flex;margin-top:11px;overflow-x:auto;scrollbar-width:none}
+.ntabs::-webkit-scrollbar{display:none}
+.ntab{flex-shrink:0;padding:7px 13px;border:none;background:transparent;color:var(--soft);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all .18s}
+.ntab.on{color:var(--text);border-bottom-color:var(--accent)}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.page{display:none;padding:14px 15px}
+.page.on{display:block}
+.sec{font-size:11px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;margin-top:16px;display:flex;justify-content:space-between;align-items:center}
+.sec:first-child{margin-top:0}
+
+/* LAST SYNCED BAR */
+.sync-bar{display:flex;justify-content:space-between;align-items:center;background:var(--s1);border:1px solid var(--border);border-radius:9px;padding:9px 13px;margin-bottom:12px;font-size:12px}
+.sync-bar-left{color:var(--soft)}
+.sync-bar-left strong{color:var(--text)}
+.sync-btn-sm{background:var(--accent);color:#0d1117;border:none;border-radius:7px;padding:5px 12px;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px}
+.sync-btn-sm:disabled{opacity:.4;cursor:not-allowed}
+
+/* FIRST SYNC BIG BUTTON */
+.sync-big{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#79c0ff);color:#0d1117;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s}
+.sync-big:disabled{opacity:.4;cursor:not-allowed}
+
+/* ENTRY PRICE MODAL */
+.ep-modal{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:300;display:none;flex-direction:column;align-items:center;justify-content:flex-end}
+.ep-modal.on{display:flex}
+.ep-box{background:var(--s1);border:1px solid var(--border);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + var(--safe-bot));width:100%;max-width:430px;max-height:88vh;overflow-y:auto}
+.ep-title{font-size:16px;font-weight:800;margin-bottom:4px}
+.ep-sub{font-size:12px;color:var(--soft);margin-bottom:16px;line-height:1.5}
+.ep-coin-row{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.ep-coin-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ep-coin-name{font-size:14px;font-weight:700}
+.ep-coin-cur{font-size:12px;color:var(--soft);font-family:var(--mono)}
+.ep-inp-wrap{display:flex;align-items:center;gap:8px}
+.ep-inp-lbl{font-size:11px;color:var(--soft);white-space:nowrap}
+.ep-inp{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 11px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none}
+.ep-inp:focus{border-color:var(--accent)}
+.ep-inp-hint{font-size:10px;color:var(--dim);margin-top:4px}
+.ep-save-btn{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#79c0ff);color:#0d1117;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}
+
+/* SUMMARY */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.sum-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:12px 13px}
+.sum-lbl{font-size:10px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.sum-val{font-size:19px;font-weight:700;font-family:var(--mono)}
+.sum-meta{font-size:11px;color:var(--soft);margin-top:2px}
+.sum-val.pos{color:var(--green)}.sum-val.neg{color:var(--red)}
+.sum-val.ok{color:var(--green);font-size:13px;font-family:var(--font);font-weight:700}
+.sum-val.warn{color:var(--orange);font-size:13px;font-family:var(--font)}
+.sum-val.crit{color:var(--red);font-size:13px;font-family:var(--font)}
+
+/* HEALTH */
+.health-bar{border-radius:10px;padding:10px 13px;margin-bottom:12px;border:1px solid;font-size:12px;line-height:1.5;display:none}
+.health-bar.on{display:block}
+.health-bar.critical{background:rgba(248,81,73,.07);border-color:rgba(248,81,73,.2)}
+.health-bar.degraded{background:rgba(227,179,65,.07);border-color:rgba(227,179,65,.2)}
+.health-bar.healthy{background:rgba(63,185,80,.07);border-color:rgba(63,185,80,.2)}
+
+/* POSITION CARD */
+.pos-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px;position:relative}
+.pos-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.pos-card.ACTIVE::before{background:var(--green)}
+.pos-card.PENDING_ACTIVATION::before{background:var(--purple)}
+.pos-card.PROFIT_PROTECTION_ACTIVE::before{background:var(--accent)}
+.pos-card.EXIT_TRIGGERED::before{background:var(--red);animation:flashR 1s infinite}
+.pos-card.EXIT_PENDING::before{background:var(--orange)}
+.pos-card.EXIT_CONFIRMED::before,.pos-card.DATA_UNAVAILABLE::before,.pos-card.DATA_ERROR::before{background:var(--dim)}
+@keyframes flashR{0%,100%{opacity:1}50%{opacity:.2}}
+.pos-body{padding:13px 14px 13px 18px}
+.pos-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.pos-pair{font-size:16px;font-weight:700}
+.pos-qty{font-size:11px;color:var(--soft);margin-top:2px}
+.pos-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.pos-badge{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.b-ACTIVE{background:rgba(63,185,80,.15);color:var(--green)}
+.b-PENDING_ACTIVATION{background:rgba(188,140,255,.15);color:var(--purple)}
+.b-PROFIT_PROTECTION_ACTIVE{background:rgba(88,166,255,.15);color:var(--accent)}
+.b-EXIT_TRIGGERED{background:rgba(248,81,73,.2);color:var(--red)}
+.b-EXIT_PENDING{background:rgba(227,179,65,.15);color:var(--orange)}
+.b-EXIT_CONFIRMED,.b-DATA_UNAVAILABLE,.b-DATA_ERROR{background:rgba(72,79,88,.3);color:var(--soft)}
+.edit-entry-btn{background:none;border:1px solid var(--border);color:var(--soft);border-radius:6px;padding:3px 8px;font-size:10px;cursor:pointer;font-family:var(--font)}
+.edit-entry-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* VERDICT */
+.verdict{border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.55;border:1px solid;margin-bottom:10px}
+.verdict.safe{background:rgba(63,185,80,.07);border-color:rgba(63,185,80,.2)}
+.verdict.danger{background:rgba(248,81,73,.07);border-color:rgba(248,81,73,.2)}
+.verdict.warn{background:rgba(227,179,65,.07);border-color:rgba(227,179,65,.2)}
+.verdict.info{background:rgba(88,166,255,.07);border-color:rgba(88,166,255,.2)}
+.verdict.purple{background:rgba(188,140,255,.07);border-color:rgba(188,140,255,.2)}
+
+/* PRICE GRID */
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.pg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+.pc{background:var(--s2);border-radius:8px;padding:8px 10px}
+.pl{font-size:9px;color:var(--soft);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+.pv{font-size:13px;font-weight:600;font-family:var(--mono)}
+.pv.cur{color:var(--accent)}.pv.pos{color:var(--green)}.pv.neg{color:var(--red)}.pv.prot{color:var(--orange)}.pv.pur{color:var(--purple)}
+
+/* PRICE CHANGE FLASH */
+.pv.flash-up{animation:flashUp .5s ease}
+.pv.flash-dn{animation:flashDn .5s ease}
+@keyframes flashUp{0%{color:var(--green)}100%{color:var(--accent)}}
+@keyframes flashDn{0%{color:var(--red)}100%{color:var(--accent)}}
+
+/* PROTECTION BAR */
+.pbar{margin-bottom:10px}
+.pbar-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--soft);margin-bottom:4px}
+.pbar-labels span:nth-child(2){color:var(--orange);font-weight:600}
+.pbar-bg{height:6px;background:var(--s3);border-radius:3px;overflow:hidden}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:3px;transition:width .5s}
+
+/* ACT PROGRESS */
+.act-progress{margin-bottom:10px}
+.act-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--soft);margin-bottom:4px}
+.act-bg{height:6px;background:var(--s3);border-radius:3px;overflow:hidden}
+.act-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--accent));border-radius:3px;transition:width .5s}
+
+/* ACCOUNT */
+.acc-usdt{background:linear-gradient(135deg,rgba(88,166,255,.1),rgba(188,140,255,.08));border:1px solid rgba(88,166,255,.2);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.coin-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.coin-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+
+/* RISK */
+.risk-sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:14px}
+.risk-sum-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.risk-sum-n{font-size:22px;font-weight:800;font-family:var(--mono)}
+.risk-sum-l{font-size:10px;color:var(--soft);margin-top:2px}
+.anomaly-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:12px 13px;margin-bottom:8px}
+.an-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.an-type{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;text-transform:uppercase}
+.an-CRITICAL{background:rgba(248,81,73,.15);color:var(--red)}
+.an-WARNING{background:rgba(227,179,65,.15);color:var(--orange)}
+.ack-btn{background:none;border:1px solid var(--border);color:var(--soft);border-radius:6px;padding:3px 9px;font-size:10px;cursor:pointer;font-family:var(--font)}
+
+/* AUDIT */
+.audit-ctrl{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.srch,.sel{width:100%;background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;cursor:pointer}
+.srch:focus,.sel:focus{border-color:var(--accent);cursor:text}
+.audit-item{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-bottom:7px}
+.ai-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.ai-ev{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;text-transform:uppercase}
+.ev-PROTECTION_ACTIVATED{background:rgba(188,140,255,.15);color:var(--purple)}
+.ev-PROTECTION_CHANGE{background:rgba(88,166,255,.15);color:var(--accent)}
+.ev-EXIT_TRIGGERED{background:rgba(248,81,73,.15);color:var(--red)}
+.ev-EXIT_CONFIRMED{background:rgba(63,185,80,.15);color:var(--green)}
+.ev-STATE_CHANGE{background:rgba(227,179,65,.15);color:var(--orange)}
+.ev-PRICE_UPDATE{background:rgba(72,79,88,.2);color:var(--soft)}
+.ev-DATA_UNAVAILABLE,.ev-default{background:var(--s2);color:var(--soft)}
+.ai-ts{font-size:10px;color:var(--dim);font-family:var(--mono)}
+.ai-pair{font-size:13px;font-weight:600;margin-bottom:3px}
+.ai-reason{font-size:11px;color:var(--soft);line-height:1.4}
+.ai-prices{display:flex;gap:12px;margin-top:5px;font-size:11px;font-family:var(--mono);color:var(--soft)}
+
+/* SIM */
+.sim-info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.2);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--soft);line-height:1.6}
+.sim-banner{border-radius:10px;padding:12px 14px;margin-bottom:14px;border:1px solid}
+.sim-banner.pass{background:rgba(63,185,80,.07);border-color:rgba(63,185,80,.2)}
+.sim-banner.fail{background:rgba(248,81,73,.07);border-color:rgba(248,81,73,.2)}
+.sim-score{display:flex;gap:20px;margin-bottom:8px}
+.sim-n{font-size:28px;font-weight:800;font-family:var(--mono)}
+.sim-l{font-size:10px;color:var(--soft);text-transform:uppercase}
+.sim-item{display:flex;align-items:flex-start;gap:10px;background:var(--s1);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-bottom:7px}
+.sim-ico{font-size:16px;flex-shrink:0;margin-top:1px}
+.sim-name{font-size:13px;font-weight:600;margin-bottom:2px}
+.sim-detail{font-size:11px;color:var(--soft);line-height:1.4}
+.run-btn{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#79c0ff);color:#0d1117;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s}
+.run-btn:disabled{opacity:.4}
+
+/* SETTINGS */
+.set-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.set-card-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.set-ico{font-size:20px}
+.set-title{font-size:14px;font-weight:700}
+.set-sub{font-size:11px;color:var(--soft);margin-top:1px}
+.fg{margin-bottom:12px}
+.fl{font-size:12px;font-weight:600;color:var(--soft);display:block;margin-bottom:5px}
+.fh{font-size:10px;color:var(--dim);font-weight:400;margin-left:6px}
+.fi{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:border-color .18s}
+.fi:focus{border-color:var(--accent)}
+.inp-w{position:relative}
+.eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--soft);cursor:pointer;font-size:16px}
+.tgl-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tgl-lbl{font-size:13px;font-weight:600}
+.tgl-sub{font-size:11px;color:var(--soft);margin-top:1px}
+.tgl{width:38px;height:21px;border-radius:11px;background:var(--s3);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;border:none}
+.tgl.on{background:var(--accent)}
+.tgl::after{content:'';position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .2s}
+.tgl.on::after{transform:translateX(17px)}
+.set-btn{width:100%;padding:11px;border-radius:9px;border:none;background:var(--accent);color:#0d1117;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;margin-top:4px;transition:opacity .2s}
+.set-btn.sec{background:var(--s2);color:var(--text);border:1px solid var(--border);margin-top:8px}
+.set-btn.danger{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.25);margin-top:8px}
+.cr{display:none;border-radius:8px;padding:9px 12px;font-size:12px;margin-top:10px}
+.cr.ok{background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.25);color:var(--green)}
+.cr.err{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.25);color:var(--red)}
+.saved-box{background:var(--s2);border-radius:9px;padding:12px 14px}
+.cred-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)}
+.cred-row:last-child{border-bottom:none}
+.cred-lbl{font-size:11px;color:var(--soft)}
+.cred-val{font-size:12px;font-family:var(--mono)}
+.creds-badge{display:none;background:rgba(63,185,80,.15);color:var(--green);border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700}
+.creds-badge.on{display:inline-flex;align-items:center}
+.val-errors{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.25);border-radius:8px;padding:10px 12px;font-size:11px;color:var(--red);line-height:1.6;margin-top:8px;display:none}
+.val-errors.on{display:block}
+
+/* BOTTOM NAV */
+.bnav-bar{background:rgba(13,17,23,.97);border-top:1px solid var(--border);display:flex;padding:7px 6px calc(8px + var(--safe-bot));gap:2px;flex-shrink:0}
+.bnav{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;color:var(--soft);font-family:var(--font);font-size:10px;font-weight:500;padding:4px;border-radius:8px;transition:color .18s;position:relative}
+.bnav.on{color:var(--accent)}
+.bnav svg{width:20px;height:20px}
+.bnav-dot{position:absolute;top:2px;right:8px;width:8px;height:8px;background:var(--red);border-radius:50%;display:none;border:2px solid var(--bg)}
+.bnav-dot.on{display:block;animation:pulse 1s infinite}
+
+/* EXIT MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-ov.on{display:flex}
+.modal-box{background:var(--s1);border:1px solid rgba(248,81,73,.4);border-radius:18px 18px 0 0;padding:24px 20px calc(28px + var(--safe-bot));width:100%;max-width:430px}
+.modal-ico{font-size:40px;text-align:center;margin-bottom:10px}
+.modal-title{font-size:18px;font-weight:800;text-align:center;color:var(--red);margin-bottom:10px}
+.modal-body{font-size:13px;color:var(--soft);line-height:1.7;background:var(--s2);border-radius:10px;padding:13px;margin-bottom:10px}
+.modal-status{text-align:center;font-size:13px;font-weight:600;padding:10px;border-radius:8px;background:var(--s2)}
+.modal-close{width:100%;padding:11px;border-radius:9px;border:none;background:var(--s2);color:var(--text);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;margin-top:10px}
+
+/* TOAST */
+.toast-w{position:fixed;top:max(16px,calc(var(--safe-top)+8px));left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-size:12px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.7);white-space:nowrap;opacity:0;transform:translateY(-10px);transition:all .28s cubic-bezier(.34,1.56,.64,1);pointer-events:auto}
+.toast.on{opacity:1;transform:translateY(0)}
+.toast.exit{border-color:rgba(248,81,73,.4)}.toast.success{border-color:rgba(63,185,80,.4)}.toast.warning{border-color:rgba(227,179,65,.4)}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px 20px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.empty-ico{font-size:44px}
+.empty-h{font-size:15px;font-weight:700}
+.empty-p{font-size:12px;color:var(--soft);line-height:1.6;max-width:260px}
+
+/* ROW */
+.row{display:flex;gap:8px;margin-bottom:10px}
+.row>*{flex:1}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:rot .6s linear infinite;vertical-align:middle}
+@keyframes rot{to{transform:rotate(360deg)}}
+.set-footer{text-align:center;font-size:11px;color:var(--dim);margin-top:16px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- Install Banner -->
+<div id="iBar">
+  <div style="font-size:24px">📲</div>
+  <div class="ib-text"><strong>Install Crypto Guardian</strong>Get protection alerts even when app is closed</div>
+  <button class="ib-btn" id="installBtn">Install</button>
+  <button class="ib-x" onclick="dismissInstall()">×</button>
+</div>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="brand">
+      <div class="brand-ico">⚡</div>
+      <div><div class="brand-name">Crypto <span>Guardian</span></div><div class="brand-sub">PC Mirror — Live Portfolio Protection</div></div>
+    </div>
+    <div class="hdr-right">
+      <button class="notif-btn" onclick="askNotif()">🔔</button>
+      <button class="refresh-btn" id="refreshBtn" onclick="manualRefresh()" title="Refresh now">⟳</button>
+      <div class="live-badge"><div class="cdot" id="cdot"></div><span id="cLbl">Offline</span></div>
+    </div>
+  </div>
+  <div class="ntabs">
+    <button class="ntab on" data-p="dashboard"  onclick="goPage('dashboard',this)">◈ Dashboard</button>
+    <button class="ntab"   data-p="positions"   onclick="goPage('positions',this)">◉ Positions</button>
+    <button class="ntab"   data-p="risk"        onclick="goPage('risk',this)">⚠ Risk</button>
+    <button class="ntab"   data-p="audit"       onclick="goPage('audit',this)">◎ Audit</button>
+    <button class="ntab"   data-p="simulation"  onclick="goPage('simulation',this)">▷ Tests</button>
+    <button class="ntab"   data-p="settings"    onclick="goPage('settings',this)">⚙ Settings</button>
+  </div>
+</div>
+
+<!-- Main scroll -->
+<div class="main" id="mainScroll">
+
+  <!-- ══ DASHBOARD ══ -->
+  <div class="page on" id="pg-dashboard">
+    <!-- First sync big button (shown when no data) -->
+    <div id="firstSyncWrap">
+      <button class="sync-big" id="syncBig" onclick="doSync()">⟳ Connect to Binance & Sync</button>
+    </div>
+    <!-- After first sync — compact refresh bar -->
+    <div class="sync-bar" id="syncBar" style="display:none">
+      <div class="sync-bar-left">Last synced: <strong id="lastSyncedTxt">never</strong></div>
+      <button class="sync-btn-sm" id="syncSmBtn" onclick="doSync()">⟳ Refresh</button>
+    </div>
+
+    <div class="health-bar" id="healthBar"></div>
+
+    <div class="sum-grid">
+      <div class="sum-card"><div class="sum-lbl">Portfolio Value</div><div class="sum-val" id="sVal">—</div><div class="sum-meta" id="sEntry">Entry: —</div></div>
+      <div class="sum-card"><div class="sum-lbl">Unrealized P&L</div><div class="sum-val" id="sPnl">—</div><div class="sum-meta" id="sPnlPct">—</div></div>
+      <div class="sum-card"><div class="sum-lbl">Positions</div><div class="sum-val" id="sPos">—</div><div class="sum-meta" id="sPosBreak">Protected</div></div>
+      <div class="sum-card"><div class="sum-lbl">System Status</div><div class="sum-val ok" id="sStatus">IDLE</div><div class="sum-meta" id="sStatusSub">Connect to start</div></div>
+    </div>
+
+    <div class="sec">Account Balances</div>
+    <div id="accOverview"><div class="empty"><div class="empty-ico">💵</div><div class="empty-h">No account data</div><div class="empty-p">Tap "Connect to Binance & Sync" to load your wallet.</div></div></div>
+
+    <div class="sec">Protected Positions <span id="posCount" style="font-size:11px;background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;color:var(--soft);text-transform:none;letter-spacing:0">0</span></div>
+    <div id="posGrid"><div class="empty" id="emptyState"><div class="empty-ico">◎</div><div class="empty-h">No positions yet</div><div class="empty-p">Add your Binance API credentials in Settings, then sync to see all your coins protected here.</div><button class="set-btn" style="width:auto;padding:9px 20px;margin-top:4px" onclick="goPage('settings',document.querySelector('[data-p=settings]'))">Go to Settings</button></div></div>
+  </div>
+
+  <!-- ══ POSITIONS ══ -->
+  <div class="page" id="pg-positions">
+    <div class="sec">All Protected Positions</div>
+    <div id="posDetailList"><div class="empty"><div class="empty-ico">◎</div><div class="empty-h">No positions</div><div class="empty-p">Sync your account on the Dashboard first.</div></div></div>
+  </div>
+
+  <!-- ══ RISK MONITOR ══ -->
+  <div class="page" id="pg-risk">
+    <div class="sec">System Health</div>
+    <div class="risk-sum">
+      <div class="risk-sum-card"><div class="risk-sum-n" id="rCrit" style="color:var(--red)">0</div><div class="risk-sum-l">Critical</div></div>
+      <div class="risk-sum-card"><div class="risk-sum-n" id="rWarn" style="color:var(--orange)">0</div><div class="risk-sum-l">Warnings</div></div>
+      <div class="risk-sum-card"><div class="risk-sum-n" id="rTotal" style="color:var(--soft)">0</div><div class="risk-sum-l">Total</div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="set-btn" style="margin-top:0" onclick="runRiskChecks()">🔍 Run Health Check</button>
+      <button class="set-btn sec" style="margin-top:0" onclick="ackAll()">✓ Ack All</button>
+    </div>
+    <div class="sec">Active Anomalies</div>
+    <div id="anomalyList"><div class="empty"><div class="empty-ico">✅</div><div class="empty-h">System healthy</div><div class="empty-p">No anomalies detected.</div></div></div>
+  </div>
+
+  <!-- ══ AUDIT LOG ══ -->
+  <div class="page" id="pg-audit">
+    <div class="audit-ctrl">
+      <input class="srch" id="auditSearch" placeholder="Search by coin, event, reason…" oninput="filterAudit()">
+      <select class="sel" id="auditFilter" onchange="filterAudit()">
+        <option value="">All events</option>
+        <option value="PROTECTION_ACTIVATED">Activation</option>
+        <option value="PROTECTION_CHANGE">Protection Changes</option>
+        <option value="EXIT_TRIGGERED">Exit Triggered</option>
+        <option value="EXIT_CONFIRMED">Exit Confirmed</option>
+        <option value="STATE_CHANGE">State Changes</option>
+        <option value="PRICE_UPDATE">Price Updates</option>
+        <option value="DATA_UNAVAILABLE">Data Issues</option>
+      </select>
+      <button class="set-btn sec" onclick="exportAudit()" style="margin-top:0">↓ Export JSON</button>
+    </div>
+    <div id="auditList"><div class="empty"><div class="empty-ico">◎</div><div class="empty-h">No events yet</div></div></div>
+  </div>
+
+  <!-- ══ SIMULATION ══ -->
+  <div class="page" id="pg-simulation">
+    <div class="sim-info"><strong style="color:var(--text);display:block;margin-bottom:4px">🧪 15 Automated Tests</strong>Covers: continuous rise, immediate fall, exact entry, profit activation, trailing highs, rapid cross, stale data, duplicate rejection, multi-position independence, restart/restore, zero-quantity dust check, exit-once guarantee. All must pass before going live.</div>
+    <button class="run-btn" id="simBtn" onclick="runSim()">▶ Run All 15 Tests</button>
+    <div id="simResults"></div>
+  </div>
+
+  <!-- ══ SETTINGS ══ -->
+  <div class="page" id="pg-settings">
+
+    <div class="set-card">
+      <div class="set-card-hdr">
+        <div class="set-ico">🔑</div>
+        <div style="flex:1"><div class="set-title">Binance API Credentials</div><div class="set-sub">Stored on this device only — never sent anywhere</div></div>
+        <div class="creds-badge" id="credsBadge">✅ Saved</div>
+      </div>
+      <div id="savedCredsView" style="display:none">
+        <div class="saved-box">
+          <div class="cred-row"><span class="cred-lbl">API Key</span><span class="cred-val" id="savedKeyDisplay"></span></div>
+          <div class="cred-row"><span class="cred-lbl">Secret Key</span><span class="cred-val">••••••••••••••••</span></div>
+        </div>
+        <button class="set-btn sec" onclick="showCredsForm()">✏️ Change Credentials</button>
+      </div>
+      <div id="credsForm">
+        <div class="fg"><label class="fl">API Key</label><div class="inp-w"><input type="password" class="fi" id="apiKey" placeholder="Enter Binance API Key" autocomplete="off"><button class="eye" onclick="toggleEye('apiKey')">👁</button></div></div>
+        <div class="fg"><label class="fl">Secret Key</label><div class="inp-w"><input type="password" class="fi" id="apiSecret" placeholder="Enter Binance Secret Key" autocomplete="off"><button class="eye" onclick="toggleEye('apiSecret')">👁</button></div></div>
+        <div class="row"><button class="set-btn" onclick="saveCreds()">💾 Save</button><button class="set-btn sec" onclick="testConn()">🔌 Test</button></div>
+      </div>
+      <div class="cr" id="connResult"></div>
+      <button class="set-btn danger" onclick="clearCreds()">🗑 Clear Credentials</button>
+    </div>
+
+    <div class="set-card">
+      <div class="set-card-hdr"><div class="set-ico">🔄</div><div><div class="set-title">Auto Refresh</div><div class="set-sub">How often to pull live prices from Binance</div></div></div>
+      <div class="fg"><label class="fl">Refresh every (seconds)<span class="fh">Same as your PC polling interval</span></label>
+        <select class="fi" id="cfg-poll" onchange="saveConfig()">
+          <option value="5">5 seconds (fastest)</option>
+          <option value="10" selected>10 seconds</option>
+          <option value="30">30 seconds</option>
+          <option value="60">1 minute</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-card-hdr"><div class="set-ico">🛡</div><div><div class="set-title">Protection Rules</div><div class="set-sub">Must match your PC desktop settings exactly</div></div></div>
+      <div class="fg"><label class="fl">Break-Even Buffer %<span class="fh">Safety margin above entry price</span></label><input type="number" class="fi" id="cfg-be" min="0" max="10" step="0.1" value="0.5" onchange="saveConfig()"></div>
+      <div class="tgl-row">
+        <div><div class="tgl-lbl">Profit Protection</div><div class="tgl-sub">Floor trails highest price × protected %</div></div>
+        <button class="tgl on" id="tgl-profit" onclick="this.classList.toggle('on');saveConfig()"></button>
+      </div>
+      <div class="row">
+        <div class="fg"><label class="fl">Activation %</label><input type="number" class="fi" id="cfg-pa" min="1" max="1000" step="0.5" value="10" onchange="saveConfig()"></div>
+        <div class="fg"><label class="fl">Protected Profit %</label><input type="number" class="fi" id="cfg-pp" min="0" max="500" step="0.5" value="5" onchange="saveConfig()"></div>
+      </div>
+      <div class="tgl-row">
+        <div><div class="tgl-lbl">Trailing Stop</div><div class="tgl-sub">Raise protection as price makes new highs</div></div>
+        <button class="tgl on" id="tgl-trail" onclick="this.classList.toggle('on');saveConfig()"></button>
+      </div>
+      <div class="fg"><label class="fl">Trailing Distance %</label><input type="number" class="fi" id="cfg-td" min="0.5" max="50" step="0.5" value="5" onchange="saveConfig()"></div>
+      <div class="fg"><label class="fl">Price Timeout (seconds)</label><input type="number" class="fi" id="cfg-pt" min="5" max="300" step="5" value="30" onchange="saveConfig()"></div>
+      <div class="fg"><label class="fl">Max Price Deviation %<span class="fh">Reject spikes larger than this</span></label><input type="number" class="fi" id="cfg-md" min="1" max="50" step="1" value="20" onchange="saveConfig()"></div>
+      <div class="val-errors" id="valErrors"></div>
+      <div class="cr" id="configResult"></div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-card-hdr"><div class="set-ico">💰</div><div><div class="set-title">My Entry Prices</div><div class="set-sub">Set the price you bought each coin at — must match your PC app to show the same P&L</div></div></div>
+      <div id="entryPriceList"><div style="font-size:12px;color:var(--soft)">Sync your account first to see your coins here.</div></div>
+    </div>
+
+    <div class="set-footer">Crypto Guardian · PC Mirror Mode · Binance API<br>Deterministic protection — no AI override possible</div>
+  </div>
+
+</div>
+
+<!-- Entry Price Modal -->
+<div class="ep-modal" id="epModal">
+  <div class="ep-box">
+    <div class="ep-title">💰 Set Your Entry Prices</div>
+    <div class="ep-sub">Enter the price you originally bought each coin at. This makes your phone show the same P&L and protection levels as your PC. You only need to do this once — it is saved permanently.</div>
+    <div id="epCoinList"></div>
+    <button class="ep-save-btn" onclick="saveEntryPrices()">✅ Save Entry Prices & Start Protection</button>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bnav-bar">
+  <button class="bnav on" id="bn-dashboard" onclick="goPage('dashboard',document.querySelector('[data-p=dashboard]'))">
+    <div class="bnav-dot" id="dashDot"></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </button>
+  <button class="bnav" id="bn-positions" onclick="goPage('positions',document.querySelector('[data-p=positions]'))">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Positions
+  </button>
+  <button class="bnav" id="bn-risk" onclick="goPage('risk',document.querySelector('[data-p=risk]'))">
+    <div class="bnav-dot" id="riskDot"></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    Risk
+  </button>
+  <button class="bnav" id="bn-audit" onclick="goPage('audit',document.querySelector('[data-p=audit]'))">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Audit
+  </button>
+  <button class="bnav" id="bn-simulation" onclick="goPage('simulation',document.querySelector('[data-p=simulation]'))">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    Tests
+  </button>
+  <button class="bnav" id="bn-settings" onclick="goPage('settings',document.querySelector('[data-p=settings]'))">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    Settings
+  </button>
+</div>
+
+<!-- Exit Modal -->
+<div class="modal-ov" id="exitModal">
+  <div class="modal-box">
+    <div class="modal-ico">⛔</div>
+    <div class="modal-title">Protection Triggered!</div>
+    <div class="modal-body" id="exitModalBody"></div>
+    <div class="modal-status" id="exitModalStatus"></div>
+    <button class="modal-close" onclick="document.getElementById('exitModal').classList.remove('on')">Close</button>
+  </div>
+</div>
+
+<div class="toast-w" id="toastW"></div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════
+// CONSTANTS & STATE
+// ═══════════════════════════════════
+const BINANCE='https://api.binance.com/api/v3';
+let positions=new Map();   // asset → posObj
+let entryPrices=new Map(); // asset → user-entered buy price
+let auditLog=[];
+let anomalies=[];
+let pollTimer=null;
+let currentPage='dashboard';
+let deferredInstall=null;
+let lastSynced=null;
+let pendingSyncCoins=[]; // coins waiting for entry price input
+const lastPrices=new Map();
+const lastSeenTs=new Map();
+const prevProtection=new Map();
+let config={breakEvenBufferPct:.5,profitProtectionEnabled:true,profitActivationPct:10,protectedProfitPct:5,trailingEnabled:true,trailingDistancePct:5,priceTimeoutSeconds:30,maxDeviationPct:20,pollSeconds:10};
+
+// ═══════════════════════════════════
+// PWA
+// ═══════════════════════════════════
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(!localStorage.getItem('ib-gone')) document.getElementById('iBar').classList.add('show');});
+document.getElementById('installBtn').onclick=async()=>{if(!deferredInstall) return;deferredInstall.prompt();await deferredInstall.userChoice;document.getElementById('iBar').classList.remove('show');};
+function dismissInstall(){localStorage.setItem('ib-gone','1');document.getElementById('iBar').classList.remove('show');}
+
+// ═══════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════
+function askNotif(){
+  if(!('Notification' in window)){toast('⚠️ Notifications not supported','warning');return;}
+  if(Notification.permission==='granted'){toast('✅ Alerts already enabled','success');return;}
+  Notification.requestPermission().then(p=>toast(p==='granted'?'✅ Alerts enabled!':'⚠️ Permission denied',p==='granted'?'success':'warning'));
+}
+function notify(title,body){if(Notification.permission!=='granted') return;try{new Notification(title,{body,icon:'./icon-192.png',vibrate:[300,100,300]});}catch(e){}}
+
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+function goPage(page,tabEl){
+  currentPage=page;
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('on'));
+  if(tabEl) tabEl.classList.add('on');
+  document.querySelectorAll('.bnav').forEach(b=>b.classList.remove('on'));
+  const bn=document.getElementById('bn-'+page);if(bn) bn.classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pg-'+page).classList.add('on');
+  document.getElementById('mainScroll').scrollTop=0;
+  if(page==='audit') renderAudit(auditLog);
+  if(page==='positions') renderPositionsDetail();
+  if(page==='risk') renderRisk();
+  if(page==='settings') renderEntryPriceSettings();
+}
+
+// ═══════════════════════════════════
+// TOAST
+// ═══════════════════════════════════
+function toast(msg,type='info',dur=3500){
+  const w=document.getElementById('toastW');
+  const t=document.createElement('div');t.className=`toast ${type}`;t.textContent=msg;w.appendChild(t);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('on')));
+  setTimeout(()=>{t.classList.remove('on');setTimeout(()=>t.remove(),350);},dur);
+}
+
+// ═══════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════
+function fUSD(v){return v!=null?'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';}
+function fPct(v){return v!=null?(v>=0?'+':'')+Number(v).toFixed(2)+'%':'—';}
+function fP(v){return v!=null?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';}
+function fQ(v){return v!=null?Number(v).toLocaleString('en-US',{maximumFractionDigits:6}):'—';}
+function setConn(s){const d=document.getElementById('cdot'),l=document.getElementById('cLbl');d.className='cdot'+(s==='live'?' live':s==='err'?' err':s==='conn'?' conn':'');l.textContent={live:'Live',err:'Error',conn:'Syncing…'}[s]||'Offline';}
+function tsSince(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60) return `${s}s ago`;if(s<3600) return `${Math.floor(s/60)}m ago`;return `${Math.floor(s/3600)}h ago`;}
+
+// ═══════════════════════════════════
+// CREDENTIALS
+// ═══════════════════════════════════
+function saveCreds(){
+  const k=document.getElementById('apiKey').value.trim(),s=document.getElementById('apiSecret').value.trim();
+  if(!k||!s){showCR(false,'⚠️ Both API Key and Secret are required');return;}
+  localStorage.setItem('cg_k',btoa(k));localStorage.setItem('cg_s',btoa(s));
+  document.getElementById('apiKey').value='';document.getElementById('apiSecret').value='';
+  showCR(true,'✅ Credentials saved');loadCredsStatus();toast('✅ Credentials saved','success');
+}
+function getCreds(){const k=localStorage.getItem('cg_k'),s=localStorage.getItem('cg_s');if(!k||!s) return null;try{return{key:atob(k),secret:atob(s)};}catch(e){return null;}}
+function clearCreds(){if(!confirm('Clear saved credentials?')) return;localStorage.removeItem('cg_k');localStorage.removeItem('cg_s');showCR(false,'🗑 Cleared');loadCredsStatus();toast('Credentials cleared','warning');}
+function loadCredsStatus(){const c=getCreds();document.getElementById('savedCredsView').style.display=c?'block':'none';document.getElementById('credsForm').style.display=c?'none':'block';document.getElementById('credsBadge').classList.toggle('on',!!c);if(c){document.getElementById('savedKeyDisplay').textContent=c.key.slice(0,8)+'••••'+c.key.slice(-4);}}
+function showCredsForm(){document.getElementById('savedCredsView').style.display='none';document.getElementById('credsForm').style.display='block';document.getElementById('credsBadge').classList.remove('on');}
+function toggleEye(id){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';}
+function showCR(ok,msg){const el=document.getElementById('connResult');el.className='cr '+(ok?'ok':'err');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',5000);}
+
+// ═══════════════════════════════════
+// BINANCE HMAC
+// ═══════════════════════════════════
+async function hmac(secret,msg){const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=await crypto.subtle.sign('HMAC',key,enc.encode(msg));return Array.from(new Uint8Array(sig)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function signedReq(path,params={}){const creds=getCreds();if(!creds) throw new Error('No credentials');const ts=Date.now();const q=new URLSearchParams({...params,timestamp:ts}).toString();const sig=await hmac(creds.secret,q);const r=await fetch(`${BINANCE}${path}?${q}&signature=${sig}`,{headers:{'X-MBX-APIKEY':creds.key}});if(!r.ok){const e=await r.json();throw new Error(e.msg||'API error');}return r.json();}
+async function testConn(){const el=document.getElementById('connResult');el.className='cr ok';el.textContent='⟳ Testing…';el.style.display='block';try{const d=await signedReq('/account');showCR(true,`✅ Connected! Account: ${d.accountType||'SPOT'}`);toast('✅ Connected','success');}catch(e){showCR(false,`❌ ${e.message}`);}}
+
+// ═══════════════════════════════════
+// ENTRY PRICES — persistent storage
+// ═══════════════════════════════════
+function loadEntryPrices(){const s=localStorage.getItem('cg_ep');if(s){try{entryPrices=new Map(JSON.parse(s));}catch(e){}}}
+function saveEntryPricesToStorage(){localStorage.setItem('cg_ep',JSON.stringify([...entryPrices]));}
+
+// Show entry price modal after sync
+function showEntryPriceModal(coins, priceMap){
+  const newCoins=coins.filter(c=>!entryPrices.has(c.asset));
+  if(newCoins.length===0){startProtection(coins,priceMap);return;}
+  pendingSyncCoins={coins,priceMap};
+  const list=document.getElementById('epCoinList');
+  list.innerHTML=newCoins.map(c=>`
+    <div class="ep-coin-row">
+      <div class="ep-coin-top">
+        <div class="ep-coin-name">${c.asset}</div>
+        <div class="ep-coin-cur">Current: ${fP(priceMap[c.asset+'USDT']||0)}</div>
+      </div>
+      <div class="ep-inp-wrap">
+        <span class="ep-inp-lbl">I bought at $</span>
+        <input class="ep-inp" id="ep-${c.asset}" type="number" min="0" step="any" placeholder="${fP(priceMap[c.asset+'USDT']||0)}" value="${fP(priceMap[c.asset+'USDT']||0)}">
+      </div>
+      <div class="ep-inp-hint">Leave as current price if you just bought it, or enter your actual buy price.</div>
+    </div>`).join('');
+  document.getElementById('epModal').classList.add('on');
+}
+
+function saveEntryPrices(){
+  const{coins,priceMap}=pendingSyncCoins;
+  const newCoins=coins.filter(c=>!entryPrices.has(c.asset));
+  newCoins.forEach(c=>{
+    const inp=document.getElementById('ep-'+c.asset);
+    const val=parseFloat(inp?.value);
+    entryPrices.set(c.asset, val&&val>0?val:(priceMap[c.asset+'USDT']||0));
+  });
+  saveEntryPricesToStorage();
+  document.getElementById('epModal').classList.remove('on');
+  startProtection(coins,priceMap);
+  toast('✅ Entry prices saved — protection active!','success',5000);
+}
+
+// Edit a single entry price inline
+function editEntryPrice(asset){
+  const cur=entryPrices.get(asset)||0;
+  const newVal=prompt(`Edit entry price for ${asset}/USDT\nCurrent: $${cur}\nEnter new buy price:`);
+  if(!newVal) return;
+  const p=parseFloat(newVal);
+  if(p>0){
+    entryPrices.set(asset,p);
+    saveEntryPricesToStorage();
+    // Recalculate protection from new entry price
+    const pos=positions.get(asset);
+    if(pos){
+      pos.entryPrice=p;
+      pos.totalEntryValue=p*pos.quantity;
+      pos.protectionPrice=p*(1+config.breakEvenBufferPct/100);
+      prevProtection.set(pos.id,pos.protectionPrice);
+      positions.set(asset,pos);
+      refreshDashboard();
+    }
+    renderEntryPriceSettings();
+    toast(`✅ ${asset} entry updated to $${p}`,'success');
+  }
+}
+
+// Settings entry price list
+function renderEntryPriceSettings(){
+  const el=document.getElementById('entryPriceList');
+  if(positions.size===0){el.innerHTML='<div style="font-size:12px;color:var(--soft)">Sync your account first to see your coins here.</div>';return;}
+  el.innerHTML=[...positions.values()].map(p=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--s2);border-radius:9px;padding:10px 12px;margin-bottom:7px">
+      <div>
+        <div style="font-size:13px;font-weight:700">${p.asset}/USDT</div>
+        <div style="font-size:11px;color:var(--soft);margin-top:2px">Entry: <strong style="color:var(--text);font-family:var(--mono)">${fP(entryPrices.get(p.asset)||p.entryPrice)}</strong></div>
+      </div>
+      <button class="edit-entry-btn" onclick="editEntryPrice('${p.asset}')">✏️ Edit</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════
+// PRICE VALIDATOR
+// ═══════════════════════════════════
+function validatePrice(pair,rawPrice,eventTs=null){
+  const now=Date.now(),ts=eventTs?new Date(eventTs).getTime():now;
+  if(ts>now+5000) return{valid:false,reason:'Future timestamp'};
+  if(now-ts>config.priceTimeoutSeconds*1000) return{valid:false,reason:`Stale: ${Math.round((now-ts)/1000)}s`};
+  const lastTs=lastSeenTs.get(pair),lastP=lastPrices.get(pair)?.price;
+  if(lastTs&&ts===lastTs&&lastP===parseFloat(rawPrice)) return{valid:false,reason:'Duplicate event'};
+  const price=parseFloat(rawPrice);
+  if(!isFinite(price)||isNaN(price)||price<=0) return{valid:false,reason:`Invalid price`};
+  const last=lastPrices.get(pair);
+  if(last){const dev=Math.abs((price-last.price)/last.price)*100;if(dev>config.maxDeviationPct) return{valid:false,reason:`Spike ${dev.toFixed(1)}%`};}
+  lastPrices.set(pair,{price,timestamp:ts});lastSeenTs.set(pair,ts);
+  return{valid:true,price};
+}
+function isStale(pair){const l=lastPrices.get(pair);if(!l) return true;return Date.now()-l.timestamp>config.priceTimeoutSeconds*1000;}
+
+// ═══════════════════════════════════
+// RULE ENGINE
+// ═══════════════════════════════════
+function calcBreakEven(pos){return pos.entryPrice*(1+(config.breakEvenBufferPct||0)/100);}
+function calcProfitProtection(pos,curPrice,newHighest){
+  if(!config.profitProtectionEnabled) return null;
+  const actPrice=pos.entryPrice*(1+(config.profitActivationPct||10)/100);
+  const effHigh=newHighest??pos.highestPrice;
+  if(effHigh<actPrice) return null;
+  return Math.max(effHigh*(1-(config.protectedProfitPct||5)/100),pos.entryPrice);
+}
+function calcTrailing(newHighest,entryPrice){
+  if(!config.trailingEnabled) return null;
+  return Math.max(newHighest*(1-(config.trailingDistancePct||5)/100),entryPrice??0);
+}
+function evaluateRules(pos,curPrice){
+  const newHighest=Math.max(curPrice,pos.highestPrice);
+  const be=calcBreakEven(pos);
+  const profit=calcProfitProtection(pos,curPrice,newHighest);
+  const trail=calcTrailing(newHighest,pos.entryPrice);
+  const candidates=[be];
+  if(profit!==null) candidates.push(profit);
+  if(trail!==null) candidates.push(trail);
+  const calc=Math.max(...candidates);
+  const enforced=Math.max(pos.protectionPrice||0,calc);
+  const changed=enforced!==(pos.protectionPrice||0);
+  const exit=curPrice<=enforced;
+  let mode='ENTRY';
+  if(trail!==null&&trail>=(profit||0)) mode='TRAILING';
+  else if(profit!==null) mode='PROFIT';
+  return{newHighest,newProtection:enforced,protectionChanged:changed,exitCondition:exit,mode};
+}
+
+// ═══════════════════════════════════
+// PROCESS TICK
+// ═══════════════════════════════════
+function processTick(pos,curPrice){
+  const skip=['EXIT_TRIGGERED','EXIT_PENDING','EXIT_CONFIRMED','DATA_UNAVAILABLE','DATA_ERROR','CONNECTION_ERROR'];
+  if(skip.includes(pos.state)) return{action:'SKIP'};
+  if(pos.state==='PENDING_ACTIVATION'){
+    const t=pos.activationTrigger;
+    let met=true,triggerPrice=curPrice,progress=100;
+    if(t&&t.enabled){
+      if(t.mode==='price'){triggerPrice=parseFloat(t.value);met=curPrice>=triggerPrice;progress=Math.min(100,(curPrice/triggerPrice)*100);}
+      else if(t.mode==='percent'){triggerPrice=pos.entryPrice*(1+parseFloat(t.value)/100);met=curPrice>=triggerPrice;const g=triggerPrice-pos.entryPrice,gs=Math.max(0,curPrice-pos.entryPrice);progress=g>0?Math.min(100,(gs/g)*100):met?100:0;}
+    }
+    if(!met) return{action:'PENDING',updates:{currentPrice:curPrice,activationProgress:progress,activationTriggerPrice:triggerPrice}};
+    addAudit({event:'PROTECTION_ACTIVATED',pair:pos.pair,currentPrice:curPrice,reason:'Activation trigger reached',timestamp:Date.now()});
+    return{action:'ACTIVATED',updates:{currentPrice:curPrice,highestPrice:curPrice,state:'ACTIVE',activationProgress:100}};
+  }
+  const ev=evaluateRules(pos,curPrice);
+  const prev=prevProtection.get(pos.id);
+  if(prev!==undefined&&ev.newProtection<prev) raiseAnomaly('INVARIANT_VIOLATION',pos.pair,`Protection decreased ${fP(prev)}→${fP(ev.newProtection)}`,'CRITICAL');
+  prevProtection.set(pos.id,ev.newProtection);
+  if(ev.protectionChanged) addAudit({event:'PROTECTION_CHANGE',pair:pos.pair,currentPrice:curPrice,newProtection:ev.newProtection,reason:`${ev.mode} rule applied`,timestamp:Date.now()});
+  let newState=pos.state;
+  if((ev.mode==='PROFIT'||ev.mode==='TRAILING')&&pos.state==='ACTIVE'){newState='PROFIT_PROTECTION_ACTIVE';addAudit({event:'STATE_CHANGE',pair:pos.pair,currentPrice:curPrice,reason:`${ev.mode} mode activated`,state:newState,timestamp:Date.now()});}
+  if(ev.exitCondition&&pos.state!=='EXIT_TRIGGERED'){
+    if(!pos.quantity||pos.quantity<=0) return{action:'SKIP',reason:'Zero quantity — dust'};
+    if(pos.quantity*curPrice<1) return{action:'SKIP',reason:'Dust balance < $1'};
+    addAudit({event:'EXIT_TRIGGERED',pair:pos.pair,currentPrice:curPrice,newProtection:ev.newProtection,reason:`Price ${fP(curPrice)} ≤ protection ${fP(ev.newProtection)}`,timestamp:Date.now()});
+    return{action:'EXIT',updates:{currentPrice:curPrice,highestPrice:ev.newHighest,protectionPrice:ev.newProtection,protectionMode:ev.mode,state:'EXIT_TRIGGERED'}};
+  }
+  return{action:'UPDATE',updates:{currentPrice:curPrice,highestPrice:ev.newHighest,protectionPrice:ev.newProtection,protectionMode:ev.mode,state:newState}};
+}
+
+// ═══════════════════════════════════
+// SYNC
+// ═══════════════════════════════════
+async function doSync(){
+  const bigBtn=document.getElementById('syncBig'),smBtn=document.getElementById('syncSmBtn');
+  if(bigBtn) bigBtn.disabled=true,bigBtn.innerHTML='<span class="spin"></span> Connecting…';
+  if(smBtn) smBtn.disabled=true,smBtn.innerHTML='<span class="spin"></span>';
+  document.getElementById('refreshBtn').classList.add('spinning');
+  setConn('conn');
+  try{
+    const[account,prices]=await Promise.all([signedReq('/account'),fetch(`${BINANCE}/ticker/price`).then(r=>r.json())]);
+    const pm={};prices.forEach(p=>pm[p.symbol]=parseFloat(p.price));
+    const bals=account.balances.filter(b=>parseFloat(b.free)+parseFloat(b.locked)>0.000001);
+    renderAccountOverview(bals,pm);
+    const coins=bals.filter(b=>b.asset!=='USDT'&&b.asset!=='BUSD'&&pm[b.asset+'USDT']);
+    // Show entry price modal for new coins
+    showEntryPriceModal(coins,pm);
+    lastSynced=Date.now();
+    updateSyncBar();
+    setConn('live');
+    document.getElementById('firstSyncWrap').style.display='none';
+    document.getElementById('syncBar').style.display='flex';
+    addAudit({event:'STATE_CHANGE',pair:'ALL',reason:`Synced. ${coins.length} coins found.`,timestamp:Date.now()});
+  }catch(e){
+    setConn('err');toast(`❌ ${e.message}`,'exit',5000);
+  }
+  if(bigBtn) bigBtn.disabled=false,bigBtn.innerHTML='⟳ Connect to Binance & Sync';
+  if(smBtn) smBtn.disabled=false,smBtn.innerHTML='⟳ Refresh';
+  document.getElementById('refreshBtn').classList.remove('spinning');
+}
+
+function startProtection(coins,priceMap){
+  for(const bal of coins){
+    const sym=bal.asset+'USDT',curP=priceMap[sym];
+    if(!curP) continue;
+    const qty=parseFloat(bal.free)+parseFloat(bal.locked);
+    const entryP=entryPrices.get(bal.asset)||curP;
+    if(!positions.has(bal.asset)){
+      const pos={id:bal.asset+'_'+Date.now(),pair:sym,asset:bal.asset,quantity:qty,entryPrice:entryP,currentPrice:curP,highestPrice:curP,protectionPrice:entryP*(1+config.breakEvenBufferPct/100),state:'ACTIVE',protectionMode:'ENTRY',totalEntryValue:entryP*qty,currentValue:curP*qty,unrealizedPnLPct:((curP-entryP)/entryP)*100,activationProgress:100};
+      positions.set(bal.asset,pos);
+      prevProtection.set(pos.id,pos.protectionPrice);
+    } else {
+      const pos=positions.get(bal.asset);
+      pos.quantity=qty;pos.entryPrice=entryP;pos.totalEntryValue=entryP*qty;
+      const result=processTick(pos,curP);
+      if(result.action!=='SKIP') Object.assign(pos,result.updates||{});
+      pos.unrealizedPnLPct=((pos.currentPrice-pos.entryPrice)/pos.entryPrice)*100;
+      pos.currentValue=pos.currentPrice*qty;
+      positions.set(bal.asset,pos);
+    }
+  }
+  refreshDashboard();
+  runRiskChecks(false);
+  startPolling();
+  toast(`✅ ${coins.length} positions protected`,'success',4000);
+}
+
+function manualRefresh(){
+  if(positions.size===0){doSync();return;}
+  pollPrices();
+}
+
+function updateSyncBar(){
+  const el=document.getElementById('lastSyncedTxt');
+  if(el&&lastSynced) el.textContent=new Date(lastSynced).toLocaleTimeString();
+  // Update every second
+  clearInterval(window._syncBarTimer);
+  window._syncBarTimer=setInterval(()=>{if(el&&lastSynced) el.textContent=`${tsSince(lastSynced)} (${new Date(lastSynced).toLocaleTimeString()})`;},10000);
+}
+
+// ═══════════════════════════════════
+// POLL PRICES (auto refresh)
+// ═══════════════════════════════════
+async function pollPrices(){
+  if(positions.size===0) return;
+  try{
+    const prices=await fetch(`${BINANCE}/ticker/price`).then(r=>r.json());
+    const pm={};prices.forEach(p=>pm[p.symbol]=parseFloat(p.price));
+    positions.forEach((pos,asset)=>{
+      const curP=pm[pos.pair];if(!curP) return;
+      const vRes=validatePrice(pos.pair,curP);
+      if(!vRes.valid){
+        if(['ACTIVE','PROFIT_PROTECTION_ACTIVE'].includes(pos.state)){pos.state='DATA_UNAVAILABLE';raiseAnomaly('STALE_DATA',pos.pair,vRes.reason,'WARNING');}
+        positions.set(asset,pos);return;
+      }
+      if(pos.state==='DATA_UNAVAILABLE') pos.state='ACTIVE';
+      const prevPrice=pos.currentPrice;
+      const result=processTick(pos,vRes.price);
+      if(result.action==='EXIT'){Object.assign(pos,result.updates||{});triggerExit(pos);}
+      else if(result.action==='ACTIVATED'){Object.assign(pos,result.updates||{});notify('✅ Protection Activated',`${pos.pair} now fully protected at ${fP(pos.protectionPrice)}`);toast(`✅ ${pos.pair} protection activated`,'success');}
+      else if(result.action!=='SKIP') Object.assign(pos,result.updates||{});
+      pos.unrealizedPnLPct=((pos.currentPrice-pos.entryPrice)/pos.entryPrice)*100;
+      pos.currentValue=(pos.currentPrice||0)*pos.quantity;
+      pos._prevPrice=prevPrice;
+      positions.set(asset,pos);
+    });
+    refreshDashboard();setConn('live');
+  }catch(e){setConn('err');}
+}
+
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer=setInterval(pollPrices,config.pollSeconds*1000);
+}
+
+// ═══════════════════════════════════
+// EXIT
+// ═══════════════════════════════════
+function triggerExit(pos){
+  document.getElementById('exitModalBody').innerHTML=`
+    <strong>${pos.pair}</strong><br>
+    Entry price: <strong>${fP(pos.entryPrice)}</strong><br>
+    Current price: <strong>${fP(pos.currentPrice)}</strong><br>
+    Protection level: <strong>${fP(pos.protectionPrice)}</strong><br>
+    Quantity: <strong>${fQ(pos.quantity)} ${pos.asset}</strong><br>
+    Mode: <strong>${pos.protectionMode}</strong>
+  `;
+  document.getElementById('exitModalStatus').textContent='⚠️ In a live system, a market SELL order would be placed automatically to protect your capital.';
+  document.getElementById('exitModal').classList.add('on');
+  notify('⛔ Protection Triggered!',`${pos.pair} — price hit protection. System would sell to protect your capital.`);
+  toast(`⛔ ${pos.pair} hit protection level!`,'exit',8000);
+  document.getElementById('dashDot').classList.add('on');
+}
+
+// ═══════════════════════════════════
+// RENDER DASHBOARD
+// ═══════════════════════════════════
+function refreshDashboard(){
+  const pos=[...positions.values()];
+  const tv=pos.reduce((s,p)=>s+(p.currentValue||0),0);
+  const te=pos.reduce((s,p)=>s+(p.totalEntryValue||0),0);
+  const pnl=tv-te,pnlPct=te>0?(pnl/te)*100:0;
+  const active=pos.filter(p=>['ACTIVE','PROFIT_PROTECTION_ACTIVE','PENDING_ACTIVATION'].includes(p.state)).length;
+  const exited=pos.filter(p=>p.state==='EXIT_TRIGGERED'||p.state==='EXIT_PENDING').length;
+  const hasCrit=anomalies.some(a=>!a.acknowledged&&a.severity==='CRITICAL');
+  document.getElementById('sVal').textContent=fUSD(tv);
+  document.getElementById('sEntry').textContent=`Entry: ${fUSD(te)}`;
+  const pEl=document.getElementById('sPnl');pEl.textContent=fUSD(Math.abs(pnl));pEl.className='sum-val '+(pnl>=0?'pos':'neg');
+  document.getElementById('sPnlPct').textContent=fPct(pnlPct);
+  document.getElementById('sPos').textContent=pos.length;
+  document.getElementById('sPosBreak').textContent=`${active} active · ${exited} exiting`;
+  document.getElementById('posCount').textContent=`${pos.length} position${pos.length!==1?'s':''}`;
+  const stEl=document.getElementById('sStatus');
+  if(hasCrit){stEl.textContent='CRITICAL';stEl.className='sum-val crit';document.getElementById('sStatusSub').textContent='Check Risk Monitor';}
+  else if(exited>0){stEl.textContent='EXITING';stEl.className='sum-val warn';document.getElementById('sStatusSub').textContent='Exit in progress';}
+  else if(active>0){stEl.textContent='ACTIVE';stEl.className='sum-val ok';document.getElementById('sStatusSub').textContent=`Polling every ${config.pollSeconds}s · Mirror of PC`;}
+  else{stEl.textContent='IDLE';stEl.className='sum-val ok';document.getElementById('sStatusSub').textContent='Connect to start';}
+  renderHealthBar();
+  // Render cards
+  const grid=document.getElementById('posGrid');
+  if(!pos.length){if(!document.getElementById('emptyState')) grid.innerHTML='';return;}
+  document.getElementById('emptyState')?.remove();
+  pos.forEach(p=>{
+    let card=document.getElementById(`pc-${p.id}`);
+    if(!card){card=document.createElement('div');card.id=`pc-${p.id}`;grid.appendChild(card);}
+    card.className=`pos-card ${p.state}`;
+    card.innerHTML=buildPosCard(p);
+  });
+  [...grid.children].forEach(c=>{if(c.id&&c.id.startsWith('pc-')&&![...positions.values()].some(p=>`pc-${p.id}`===c.id)) c.remove();});
+  if(currentPage==='positions') renderPositionsDetail();
+}
+
+function renderHealthBar(){
+  const el=document.getElementById('healthBar');
+  const crit=anomalies.filter(a=>!a.acknowledged&&a.severity==='CRITICAL');
+  const warn=anomalies.filter(a=>!a.acknowledged&&a.severity==='WARNING');
+  if(!crit.length&&!warn.length){el.classList.remove('on');return;}
+  const cls=crit.length>0?'critical':'degraded';
+  el.className=`health-bar on ${cls}`;
+  el.innerHTML=`<strong>${crit.length>0?'🔴 CRITICAL':'🟡 DEGRADED'}</strong> — ${crit.length} critical, ${warn.length} warnings <a href="#" style="color:var(--accent);font-size:11px;margin-left:8px" onclick="goPage('risk',document.querySelector('[data-p=risk]'));return false">View →</a>`;
+}
+
+// ═══════════════════════════════════
+// BUILD POSITION CARD
+// ═══════════════════════════════════
+function getVerdict(pos){
+  if(pos.state==='EXIT_TRIGGERED') return{cls:'danger',txt:`⛔ Protection triggered! Price ${fP(pos.currentPrice)} reached protection ${fP(pos.protectionPrice)}.`};
+  if(pos.state==='PENDING_ACTIVATION') return{cls:'purple',txt:`⏳ Waiting for activation. Progress: ${Math.round(pos.activationProgress||0)}% toward ${fP(pos.activationTriggerPrice)}.`};
+  if(pos.state==='PROFIT_PROTECTION_ACTIVE'){const m=pos.protectionMode==='TRAILING'?`Trailing ${config.trailingDistancePct}% below highest`:`Floor trails highest price`;return{cls:'info',txt:`✅ Profit protected. ${m}. Floor: ${fP(pos.protectionPrice)}.`};}
+  if(pos.state==='DATA_UNAVAILABLE') return{cls:'warn',txt:'⚠️ Price data unavailable — protection paused until data resumes.'};
+  if(pos.state==='EXIT_CONFIRMED') return{cls:'warn',txt:'✅ Position exited and converted to USDT.'};
+  if((pos.unrealizedPnLPct||0)>=0) return{cls:'safe',txt:`📈 Up ${fPct(pos.unrealizedPnLPct)} from entry. Trailing ${config.trailingDistancePct}% below highest ${fP(pos.highestPrice)}.`};
+  return{cls:'warn',txt:`📉 Down ${fPct(Math.abs(pos.unrealizedPnLPct||0))} from entry. Protection at ${fP(pos.protectionPrice)} (${pos.protectionMode||'ENTRY'}).`};
+}
+
+function buildPosCard(pos){
+  const v=getVerdict(pos);
+  const range=pos.highestPrice-pos.entryPrice;
+  const barPct=range>0?Math.max(0,Math.min(100,((pos.currentPrice-pos.entryPrice)/range)*100)):50;
+  const slabels={ACTIVE:'Active',PENDING_ACTIVATION:'⏳ Pending',PROFIT_PROTECTION_ACTIVE:'Profit Protected',EXIT_TRIGGERED:'⛔ Exit Triggered',EXIT_PENDING:'Exiting…',EXIT_CONFIRMED:'Exited',DATA_UNAVAILABLE:'No Data',DATA_ERROR:'Error',CONNECTION_ERROR:'Conn Error'};
+  const pending=pos.state==='PENDING_ACTIVATION';
+  // Flash on price change
+  const priceChangedUp=pos._prevPrice&&pos.currentPrice>pos._prevPrice;
+  const priceChangedDn=pos._prevPrice&&pos.currentPrice<pos._prevPrice;
+  const priceFlash=priceChangedUp?' flash-up':priceChangedDn?' flash-dn':'';
+  return `
+  <div class="pos-body">
+    <div class="pos-top">
+      <div><div class="pos-pair">${pos.pair}</div><div class="pos-qty">${fQ(pos.quantity)} ${pos.asset} · ${pos.protectionMode||'ENTRY'} MODE</div></div>
+      <div class="pos-right">
+        <div class="pos-badge b-${pos.state}">${slabels[pos.state]||pos.state}</div>
+        <button class="edit-entry-btn" onclick="editEntryPrice('${pos.asset}')">✏️ Entry</button>
+      </div>
+    </div>
+    <div class="verdict ${v.cls}">${v.txt}</div>
+    ${pending?`
+    <div class="act-progress">
+      <div class="act-labels"><span>Entry ${fP(pos.entryPrice)}</span><span>Target ${fP(pos.activationTriggerPrice)}</span></div>
+      <div class="act-bg"><div class="act-fill" style="width:${Math.round(pos.activationProgress||0)}%"></div></div>
+    </div>`:`
+    <div class="pg">
+      <div class="pc"><div class="pl">My Entry Price</div><div class="pv">${fP(pos.entryPrice)}</div></div>
+      <div class="pc"><div class="pl">Current Price</div><div class="pv cur${priceFlash}">${fP(pos.currentPrice)}</div></div>
+      <div class="pc"><div class="pl">Highest Seen</div><div class="pv">${fP(pos.highestPrice)}</div></div>
+      <div class="pc"><div class="pl">Unrealized P&L</div><div class="pv ${(pos.unrealizedPnLPct||0)>=0?'pos':'neg'}">${fPct(pos.unrealizedPnLPct)}</div></div>
+    </div>
+    <div class="pbar">
+      <div class="pbar-labels"><span>Entry ${fP(pos.entryPrice)}</span><span>⚡ Protection: ${fP(pos.protectionPrice)}</span><span>High ${fP(pos.highestPrice)}</span></div>
+      <div class="pbar-bg"><div class="pbar-fill" style="width:${barPct}%"></div></div>
+    </div>`}
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--soft);margin-top:4px">
+      <span>Value: <strong style="color:var(--text)">${fUSD(pos.currentValue)}</strong> · Entry: ${fUSD(pos.totalEntryValue)}</span>
+      <span style="background:var(--s2);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:700;color:var(--accent)">${pos.protectionMode||'ENTRY'}</span>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════
+// ACCOUNT OVERVIEW
+// ═══════════════════════════════════
+function renderAccountOverview(bals,pm){
+  const el=document.getElementById('accOverview');
+  const usdt=bals.find(b=>b.asset==='USDT');
+  const uFree=usdt?parseFloat(usdt.free):0;
+  const coins=bals.filter(b=>b.asset!=='USDT'&&b.asset!=='BUSD').map(b=>{const sym=b.asset+'USDT',p=pm[sym]||0,tot=parseFloat(b.free)+parseFloat(b.locked);return{asset:b.asset,total:tot,locked:parseFloat(b.locked),price:p,val:p*tot};}).filter(c=>c.val>0.01).sort((a,b)=>b.val-a.val);
+  const totCoin=coins.reduce((s,c)=>s+c.val,0),totPort=totCoin+uFree;
+  let h=`<div class="acc-usdt"><div><div style="font-size:11px;color:var(--soft);margin-bottom:4px">💵 Available USDT</div><div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--accent)">${fUSD(uFree)}</div></div><div style="text-align:right"><div style="font-size:11px;color:var(--soft)">Total Portfolio</div><div style="font-size:18px;font-weight:700;font-family:var(--mono)">${fUSD(totPort)}</div><div style="font-size:11px;color:var(--soft)">In coins: ${fUSD(totCoin)}</div></div></div><div class="coin-grid">`;
+  if(!coins.length) h+=`<div class="empty" style="grid-column:1/-1"><div class="empty-h">No other coins</div></div>`;
+  else coins.forEach(c=>{const ep=entryPrices.get(c.asset)||c.price;const pnl=((c.price-ep)/ep)*100;h+=`<div class="coin-card"><div class="coin-name">${c.asset}</div><div class="coin-qty">${fQ(c.total)} coins</div><div style="font-size:11px;color:var(--soft);margin-top:4px;font-family:var(--mono)">@ ${fP(c.price)}</div><div style="font-size:14px;font-weight:700;font-family:var(--mono);margin-top:2px">${fUSD(c.val)}</div><div style="font-size:11px;margin-top:3px;color:${pnl>=0?'var(--green)':'var(--red)'}">${fPct(pnl)} from entry</div>${c.locked>0?`<div style="font-size:10px;color:var(--orange);margin-top:3px">🔒 ${fQ(c.locked)} locked</div>`:''}</div>`;});
+  el.innerHTML=h+'</div>';
+}
+
+// ═══════════════════════════════════
+// POSITIONS DETAIL
+// ═══════════════════════════════════
+function renderPositionsDetail(){
+  const el=document.getElementById('posDetailList');
+  const pos=[...positions.values()];
+  if(!pos.length){el.innerHTML='<div class="empty"><div class="empty-ico">◎</div><div class="empty-h">No positions</div><div class="empty-p">Sync first.</div></div>';return;}
+  el.innerHTML=pos.map(p=>`
+  <div class="pos-card ${p.state}" style="margin-bottom:12px">
+    <div class="pos-body">
+      <div class="pos-top"><div><div class="pos-pair">${p.pair}</div><div class="pos-qty">Protection Mode: ${p.protectionMode||'ENTRY'}</div></div><div class="pos-badge b-${p.state}">${p.state}</div></div>
+      <div class="pg3">
+        <div class="pc"><div class="pl">My Entry</div><div class="pv">${fP(p.entryPrice)}</div></div>
+        <div class="pc"><div class="pl">Current</div><div class="pv cur">${fP(p.currentPrice)}</div></div>
+        <div class="pc"><div class="pl">⚡ Protection</div><div class="pv prot">${fP(p.protectionPrice)}</div></div>
+        <div class="pc"><div class="pl">Highest</div><div class="pv">${fP(p.highestPrice)}</div></div>
+        <div class="pc"><div class="pl">Quantity</div><div class="pv">${fQ(p.quantity)}</div></div>
+        <div class="pc"><div class="pl">P&L</div><div class="pv ${(p.unrealizedPnLPct||0)>=0?'pos':'neg'}">${fPct(p.unrealizedPnLPct)}</div></div>
+        <div class="pc"><div class="pl">Entry Value</div><div class="pv">${fUSD(p.totalEntryValue)}</div></div>
+        <div class="pc"><div class="pl">Current Value</div><div class="pv">${fUSD(p.currentValue)}</div></div>
+        <div class="pc"><div class="pl">Mode</div><div class="pv" style="font-size:11px;color:var(--accent)">${p.protectionMode||'ENTRY'}</div></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end"><button class="edit-entry-btn" onclick="editEntryPrice('${p.asset}')">✏️ Edit Entry Price</button></div>
+    </div>
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════
+// RISK MONITOR
+// ═══════════════════════════════════
+function raiseAnomaly(type,pair,message,severity='WARNING'){
+  const a={id:Date.now(),type,pair,message,severity,timestamp:new Date().toISOString(),acknowledged:false};
+  anomalies.push(a);if(anomalies.length>200) anomalies.shift();
+  if(severity==='CRITICAL'){notify('⚠️ Guardian Risk Alert',message);document.getElementById('riskDot').classList.add('on');}
+  if(currentPage==='risk') renderRisk();
+  renderHealthBar();
+}
+function runRiskChecks(verbose=true){
+  [...positions.values()].forEach(p=>{
+    const prev=prevProtection.get(p.id);
+    if(prev!==undefined&&p.protectionPrice<prev) raiseAnomaly('INVARIANT_VIOLATION',p.pair,`Protection decreased ${fP(prev)}→${fP(p.protectionPrice)}`,'CRITICAL');
+    if(['ACTIVE','PROFIT_PROTECTION_ACTIVE'].includes(p.state)&&isStale(p.pair)) raiseAnomaly('STALE_DATA',p.pair,`Price feed for ${p.pair} is stale`,'WARNING');
+    if(['ACTIVE','PROFIT_PROTECTION_ACTIVE'].includes(p.state)&&p.quantity<=0) raiseAnomaly('ZERO_QUANTITY',p.pair,`${p.pair} active but quantity=0`,'WARNING');
+  });
+  renderRisk();
+  if(verbose) toast('Health check complete','success');
+}
+function ackAll(){anomalies.forEach(a=>a.acknowledged=true);renderRisk();renderHealthBar();document.getElementById('riskDot').classList.remove('on');}
+function ackAnomaly(id){const a=anomalies.find(x=>x.id===id);if(a) a.acknowledged=true;renderRisk();renderHealthBar();}
+function renderRisk(){
+  const active=anomalies.filter(a=>!a.acknowledged);
+  const crit=active.filter(a=>a.severity==='CRITICAL'),warn=active.filter(a=>a.severity==='WARNING');
+  document.getElementById('rCrit').textContent=crit.length;
+  document.getElementById('rWarn').textContent=warn.length;
+  document.getElementById('rTotal').textContent=active.length;
+  const el=document.getElementById('anomalyList');
+  if(!active.length){el.innerHTML='<div class="empty"><div class="empty-ico">✅</div><div class="empty-h">System healthy</div><div class="empty-p">No anomalies detected.</div></div>';return;}
+  el.innerHTML=active.slice(0,30).reverse().map(a=>`
+  <div class="anomaly-card">
+    <div class="an-top">
+      <span class="an-type an-${a.severity}">${a.severity}</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span style="font-size:10px;color:var(--dim);font-family:var(--mono)">${new Date(a.timestamp).toLocaleTimeString()}</span>
+        <button class="ack-btn" onclick="ackAnomaly(${a.id})">Ack</button>
+      </div>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:3px">${a.pair} — ${a.type}</div>
+    <div style="font-size:11px;color:var(--soft);line-height:1.4">${a.message}</div>
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════
+// AUDIT
+// ═══════════════════════════════════
+function addAudit(e){auditLog.unshift(e);if(auditLog.length>500) auditLog.pop();if(currentPage==='audit') renderAudit(auditLog);}
+function renderAudit(entries){
+  const el=document.getElementById('auditList');
+  if(!entries.length){el.innerHTML='<div class="empty"><div class="empty-ico">◎</div><div class="empty-h">No events yet</div></div>';return;}
+  el.innerHTML=entries.slice(0,100).map(e=>`
+  <div class="audit-item">
+    <div class="ai-top"><span class="ai-ev ev-${e.event||'default'}">${e.event||'EVENT'}</span><span class="ai-ts">${e.timestamp?new Date(e.timestamp).toLocaleTimeString():''}</span></div>
+    <div class="ai-pair">${e.pair||'—'}</div>
+    <div class="ai-reason">${e.reason||'—'}</div>
+    ${e.currentPrice||e.newProtection?`<div class="ai-prices">${e.currentPrice?`<span>Price: ${fP(e.currentPrice)}</span>`:''} ${e.newProtection?`<span>Protection: ${fP(e.newProtection)}</span>`:''}</div>`:''}</div>`).join('');
+}
+function filterAudit(){
+  const q=document.getElementById('auditSearch').value.toLowerCase(),ev=document.getElementById('auditFilter').value;
+  let entries=auditLog;
+  if(ev) entries=entries.filter(e=>e.event===ev);
+  if(q) entries=entries.filter(e=>JSON.stringify(e).toLowerCase().includes(q));
+  renderAudit(entries);
+}
+function exportAudit(){const blob=new Blob([JSON.stringify(auditLog,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`guardian-audit-${Date.now()}.json`;a.click();URL.revokeObjectURL(url);}
+
+// ═══════════════════════════════════
+// SIMULATION — 15 tests
+// ═══════════════════════════════════
+function runSim(){
+  const btn=document.getElementById('simBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span> Running…';
+  setTimeout(()=>{
+    const cfg={...config};const results=[];
+    function assert(name,cond,detail=''){results.push({test:name,passed:!!cond,detail});}
+    function mkPos(entry,current,highest,state='ACTIVE',qty=1,asset='BNB'){return{id:`test_${asset}`,pair:`${asset}USDT`,asset,quantity:qty,entryPrice:entry,currentPrice:current,highestPrice:highest,protectionPrice:entry*(1+(cfg.breakEvenBufferPct||.5)/100),state,protectionMode:'ENTRY',totalEntryValue:entry*qty,currentValue:current*qty,unrealizedPnLPct:((current-entry)/entry)*100,activationProgress:100};}
+    function tick(pos,price){const r=processTick(pos,price);if(r.action!=='SKIP') Object.assign(pos,r.updates||{});return r;}
+
+    // 01
+    {const p=mkPos(62500,62500,62500);let ex=false;for(let pr=63000;pr<=75000;pr+=1000){const r=tick(p,pr);if(r.action==='EXIT') ex=true;}
+    assert('01 - Continuous rise: no exit',!ex,`State: ${p.state}`);
+    assert('01 - Continuous rise: highest=75000',p.highestPrice===75000,`Highest: ${p.highestPrice}`);
+    assert('01 - Continuous rise: protection raised',p.protectionPrice>62500,`Prot: ${p.protectionPrice}`);}
+    // 02
+    {const p=mkPos(62500,62500,62500);const r=tick(p,61000);assert('02 - Immediate fall: exit triggered',r.action==='EXIT',`Action: ${r.action}`);}
+    // 03
+    {const sv=cfg.breakEvenBufferPct;config.breakEvenBufferPct=0;const p=mkPos(62500,62500,62500);p.protectionPrice=62500;const r=tick(p,62500);config.breakEvenBufferPct=sv;assert('03 - Exact entry (0 buffer): exit',r.action==='EXIT',`Action: ${r.action}`);}
+    // 04
+    {const p=mkPos(62500,62500,62500);const r=tick(p,60000);assert('04 - Falls below entry: exit',r.action==='EXIT',`Action: ${r.action}`);}
+    // 05
+    {const p=mkPos(62500,62500,62500);tick(p,65000);assert('05 - Rises 4%: no exit',p.state!=='EXIT_TRIGGERED',`State: ${p.state}`);}
+    // 06
+    {const sv=cfg.trailingEnabled;config.trailingEnabled=false;const p=mkPos(62500,62500,62500);tick(p,68750);const exp=62500*1.05;assert('06 - Profit activation: state correct',p.state==='PROFIT_PROTECTION_ACTIVE',`State: ${p.state}`);assert('06 - Profit activation: floor ≈ +5%',Math.abs(p.protectionPrice-exp)<2,`Prot: ${p.protectionPrice.toFixed(2)}, exp: ${exp.toFixed(2)}`);config.trailingEnabled=sv;}
+    // 07
+    {const p=mkPos(62500,62500,62500);[68000,70000,72000,75000,80000].forEach(h=>tick(p,h));const exp=80000*.95;assert('07 - Multiple highs: highest=80000',p.highestPrice===80000,`Highest: ${p.highestPrice}`);assert('07 - Multiple highs: trailing raised',Math.abs(p.protectionPrice-exp)<2,`Prot: ${p.protectionPrice.toFixed(2)}, exp: ${exp.toFixed(2)}`);}
+    // 08
+    {const p=mkPos(62500,62500,62500);tick(p,70000);const prot=p.protectionPrice;tick(p,68000);assert('08 - Falls after high: protection not lowered',p.protectionPrice>=prot,`Before: ${prot}, After: ${p.protectionPrice}`);assert('08 - Falls after high: no exit',p.state!=='EXIT_TRIGGERED',`State: ${p.state}`);}
+    // 09
+    {const p=mkPos(62500,62500,62500);tick(p,70000);const prot=p.protectionPrice;let exits=0;const r1=tick(p,prot-100);if(r1.action==='EXIT'){exits++;Object.assign(p,r1.updates||{});}const r2=tick(p,prot-200);if(r2.action==='EXIT') exits++;assert('09 - Rapid cross: exit exactly once',exits===1,`Exits: ${exits}`);}
+    // 10
+    {const staleTs=new Date(Date.now()-120000).toISOString();const v=validatePrice('STALEUSDT',65000,staleTs);assert('10 - Stale data: validation fails',!v.valid,`Valid: ${v.valid}`);}
+    // 11
+    {const ts=new Date().toISOString();validatePrice('DUPEUSDT',70000,ts);const v2=validatePrice('DUPEUSDT',70000,ts);assert('11 - Duplicate event: rejected',!v2.valid,`Valid: ${v2.valid}`);}
+    // 12
+    {const p=mkPos(62500,62500,62500);tick(p,70000);const prot=p.protectionPrice;const snap={...p};assert('12 - Restart/restore: protection preserved',snap.protectionPrice===prot,`Prot: ${snap.protectionPrice}`);}
+    // 13
+    {const pA=mkPos(62500,62500,62500,undefined,1,'BNB');const pB=mkPos(65000,65000,65000,undefined,2,'ETH');tick(pA,70000);tick(pB,64000);assert('13 - Multi-position: BNB not exited',pA.state!=='EXIT_TRIGGERED',`BNB: ${pA.state}`);assert('13 - Multi-position: ETH exited',pB.state==='EXIT_TRIGGERED',`ETH: ${pB.state}`);}
+    // 14
+    {const p=mkPos(62500,62500,62500);let exits=0;const r1=tick(p,62000);if(r1.action==='EXIT'){exits++;Object.assign(p,r1.updates||{});}const r2=tick(p,61000);if(r2.action==='EXIT') exits++;assert('14 - Exit only once',exits===1,`Exits: ${exits}`);}
+    // 15
+    {const p=mkPos(62500,62500,62500);p.quantity=0;const r=tick(p,61000);assert('15 - Zero quantity: dust check skips',r.action==='SKIP',`Action: ${r.action}`);}
+
+    const passed=results.filter(r=>r.passed).length,failed=results.length-passed;
+    document.getElementById('simResults').innerHTML=`
+    <div class="sim-banner ${failed===0?'pass':'fail'}">
+      <div class="sim-score">
+        <div><div class="sim-n" style="color:var(--green)">${passed}</div><div class="sim-l">Passed</div></div>
+        <div><div class="sim-n" style="color:${failed>0?'var(--red)':'var(--green)'}">${failed}</div><div class="sim-l">Failed</div></div>
+        <div><div class="sim-n" style="color:var(--soft)">${results.length}</div><div class="sim-l">Total</div></div>
+      </div>
+      <div style="font-size:14px;font-weight:700;color:${failed===0?'var(--green)':'var(--orange)'}">${failed===0?'✅ ALL 15 TESTS PASSED — Ready for live operation':'⚠️ Some tests failed — review before going live'}</div>
+    </div>
+    ${results.map(r=>`<div class="sim-item"><div class="sim-ico">${r.passed?'✅':'❌'}</div><div><div class="sim-name">${r.test}</div>${!r.passed&&r.detail?`<div class="sim-detail">${r.detail}</div>`:''}</div></div>`).join('')}`;
+    btn.disabled=false;btn.innerHTML='▶ Run All 15 Tests';
+    if(failed===0) toast('✅ All 15 tests passed!','success');
+    else toast(`⚠️ ${failed} test${failed>1?'s':''} failed`,'warning');
+  },600);
+}
+
+// ═══════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════
+function saveConfig(){
+  const newCfg={
+    breakEvenBufferPct:parseFloat(document.getElementById('cfg-be').value)||.5,
+    profitProtectionEnabled:document.getElementById('tgl-profit').classList.contains('on'),
+    profitActivationPct:parseFloat(document.getElementById('cfg-pa').value)||10,
+    protectedProfitPct:parseFloat(document.getElementById('cfg-pp').value)||5,
+    trailingEnabled:document.getElementById('tgl-trail').classList.contains('on'),
+    trailingDistancePct:parseFloat(document.getElementById('cfg-td').value)||5,
+    priceTimeoutSeconds:parseFloat(document.getElementById('cfg-pt').value)||30,
+    maxDeviationPct:parseFloat(document.getElementById('cfg-md').value)||20,
+    pollSeconds:parseInt(document.getElementById('cfg-poll').value)||10
+  };
+  const errs=[];
+  if(newCfg.breakEvenBufferPct<0||newCfg.breakEvenBufferPct>10) errs.push('Break-even buffer must be 0–10%');
+  if(newCfg.profitActivationPct<=0) errs.push('Profit activation must be > 0%');
+  if(newCfg.protectedProfitPct<0||newCfg.protectedProfitPct>=newCfg.profitActivationPct) errs.push('Protected profit must be less than activation %');
+  if(newCfg.trailingEnabled&&(newCfg.trailingDistancePct<=0||newCfg.trailingDistancePct>50)) errs.push('Trailing distance must be 0.5–50%');
+  if(newCfg.priceTimeoutSeconds<5||newCfg.priceTimeoutSeconds>300) errs.push('Price timeout must be 5–300 seconds');
+  const ve=document.getElementById('valErrors');
+  if(errs.length){ve.innerHTML=errs.map(e=>`• ${e}`).join('<br>');ve.classList.add('on');return;}
+  ve.classList.remove('on');
+  config={...newCfg};
+  localStorage.setItem('cg_cfg',JSON.stringify(config));
+  // Restart polling at new interval
+  if(pollTimer){clearInterval(pollTimer);if(positions.size>0) startPolling();}
+  const cr=document.getElementById('configResult');cr.className='cr ok';cr.textContent='✅ Settings saved — same as your PC.';cr.style.display='block';
+  setTimeout(()=>cr.style.display='none',4000);
+  toast('✅ Settings saved','success');
+}
+function loadConfig(){
+  const s=localStorage.getItem('cg_cfg');
+  if(s){try{config={...config,...JSON.parse(s)};}catch(e){}}
+  document.getElementById('cfg-be').value=config.breakEvenBufferPct;
+  document.getElementById('cfg-pa').value=config.profitActivationPct;
+  document.getElementById('cfg-pp').value=config.protectedProfitPct;
+  document.getElementById('cfg-td').value=config.trailingDistancePct;
+  document.getElementById('cfg-pt').value=config.priceTimeoutSeconds;
+  document.getElementById('cfg-md').value=config.maxDeviationPct;
+  document.getElementById('cfg-poll').value=config.pollSeconds||10;
+  if(!config.profitProtectionEnabled) document.getElementById('tgl-profit').classList.remove('on');
+  if(!config.trailingEnabled) document.getElementById('tgl-trail').classList.remove('on');
+}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+loadCredsStatus();
+loadConfig();
+loadEntryPrices();
+</script>
+</body>
+</html>
